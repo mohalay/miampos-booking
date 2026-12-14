@@ -421,6 +421,24 @@ export function SalonBookingClient({
   const todayStr = useMemo(() => getParisNow().date, []);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (!showHoursModal && !optionModalService) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setShowHoursModal(false);
+        setOptionModalService(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showHoursModal, optionModalService]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
       const raw = localStorage.getItem(storageKey);
@@ -951,10 +969,11 @@ export function SalonBookingClient({
             <button
               type="button"
               onClick={() => setShowHoursModal(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#111827]/[0.1] bg-white text-xs font-semibold text-[#111827] hover:bg-[#F6F5F2] transition cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#111827]/[0.12] bg-white text-xs font-semibold text-[#111827] hover:bg-[#F6F5F2] transition cursor-pointer"
             >
-              <Clock size={13} strokeWidth={1.75} />
-              <span>Infos & Horaires</span>
+              <Clock size={13} strokeWidth={1.75} className="shrink-0" />
+              <span className="sm:hidden">Horaires</span>
+              <span className="hidden sm:inline">Infos & Horaires</span>
             </button>
             {mapsUrl && (
               <a
@@ -1660,18 +1679,18 @@ export function SalonBookingClient({
                   )}
 
                   {/* Calendar & Grouped Slots */}
-                  <section className="bg-white rounded-2xl border border-[#111827]/[0.08] p-5 sm:p-6 space-y-6">
+                  <section className="bg-white rounded-2xl border border-[#111827]/[0.08] p-3.5 sm:p-6 space-y-5 sm:space-y-6">
                     <div>
-                      <div className="flex items-center justify-between mb-3.5">
-                        <div>
-                          <h2 className="font-bold text-sm sm:text-base text-[#111827] capitalize">
+                      <div className="flex items-center justify-between gap-2 mb-3.5">
+                        <div className="min-w-0">
+                          <h2 className="font-bold text-sm sm:text-base text-[#111827] capitalize truncate">
                             {formatMonthRangeTitle(visible7Days)}
                           </h2>
                           <p className="text-xs text-[#6B7280] mt-0.5">
-                            Sélectionnez un jour puis cliquez sur l’horaire souhaité
+                            Choisissez un jour puis un horaire
                           </p>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             disabled={weekOffset <= 0}
@@ -1693,7 +1712,7 @@ export function SalonBookingClient({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                      <div className="grid grid-cols-7 gap-1 sm:gap-2">
                         {visible7Days.map((dStr) => {
                           const active = dStr === selectedDate;
                           const isOpen = Boolean(
@@ -1709,7 +1728,7 @@ export function SalonBookingClient({
                                 setSelectedDate(dStr);
                                 setSelectedSlot('');
                               }}
-                              className={`flex flex-col items-center py-2.5 px-1 rounded-xl border text-center transition ${
+                              className={`flex flex-col items-center py-2 sm:py-2.5 px-0.5 sm:px-1 rounded-xl border text-center min-w-0 transition ${
                                 active
                                   ? 'bg-[#111827] border-[#111827] text-white cursor-pointer'
                                   : isOpen
@@ -1718,21 +1737,28 @@ export function SalonBookingClient({
                               }`}
                             >
                               <span
-                                className={`text-[10px] uppercase font-semibold ${
+                                className={`text-[10px] uppercase font-semibold truncate max-w-full ${
                                   active ? 'text-white/80' : isOpen ? 'text-[#6B7280]' : 'text-stone-300'
                                 }`}
                               >
                                 {parts.relativeTag || parts.dow}
                               </span>
-                              <span className="text-base font-bold tabular-nums leading-tight my-0.5">
+                              <span className="text-sm sm:text-base font-bold tabular-nums leading-tight my-0.5">
                                 {parts.dayNum}
                               </span>
                               <span
-                                className={`text-[10px] ${
+                                className={`text-[10px] truncate max-w-full ${
                                   active ? 'text-white/75' : isOpen ? 'text-[#6B7280]' : 'text-stone-300'
                                 }`}
                               >
-                                {isOpen ? parts.monthShort : 'Fermé'}
+                                {isOpen ? (
+                                  parts.monthShort
+                                ) : (
+                                  <>
+                                    <span className="sm:hidden">—</span>
+                                    <span className="hidden sm:inline">Fermé</span>
+                                  </>
+                                )}
                               </span>
                             </button>
                           );
@@ -2170,16 +2196,18 @@ export function SalonBookingClient({
       {/* Service Options Modal */}
       {optionModalService && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => setOptionModalService(null)}
         >
           <div
-            className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[85vh] flex flex-col border border-[#111827]/[0.08]"
+            className="bg-white w-full max-w-md rounded-2xl max-h-[82dvh] flex flex-col border border-[#111827]/[0.1] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between items-start pb-3.5 border-b border-[#111827]/[0.08]">
-              <div>
-                <h3 className="font-bold text-base text-[#111827]">
+            <div className="px-5 py-4 flex justify-between items-start gap-3 border-b border-[#111827]/[0.08] shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-[#111827] truncate">
                   {formatSalonLabel(optionModalService.name)}
                 </h3>
                 <p className="text-xs text-[#6B7280] mt-0.5">
@@ -2188,13 +2216,14 @@ export function SalonBookingClient({
               </div>
               <button
                 type="button"
+                aria-label="Fermer"
                 onClick={() => setOptionModalService(null)}
-                className="p-1 text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[#F6F5F2] text-[#4B5563] hover:text-[#111827] flex items-center justify-center shrink-0 cursor-pointer"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto py-4 space-y-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
               {optionModalError && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
                   {optionModalError}
@@ -2204,9 +2233,9 @@ export function SalonBookingClient({
                 const chosen = draftOptionsByGroup[grp.id] || [];
                 return (
                   <div key={grp.id} className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold text-[#4B5563]">
+                    <div className="flex justify-between gap-2 text-xs font-semibold text-[#4B5563]">
                       <span>{formatSalonLabel(grp.name)}</span>
-                      <span>{grp.isRequired ? 'Requis' : 'Optionnel'}</span>
+                      <span className="shrink-0">{grp.isRequired ? 'Requis' : 'Optionnel'}</span>
                     </div>
                     {(grp.options || []).map((opt) => {
                       const checked = chosen.includes(opt.id);
@@ -2232,14 +2261,14 @@ export function SalonBookingClient({
                               };
                             });
                           }}
-                          className={`w-full p-3.5 rounded-xl border flex justify-between items-center text-xs font-semibold transition cursor-pointer ${
+                          className={`w-full p-3.5 rounded-xl border flex justify-between items-center gap-3 text-left text-xs font-semibold transition cursor-pointer ${
                             checked
                               ? 'border-[#111827] bg-[#F6F5F2] text-[#111827]'
                               : 'border-[#111827]/[0.1] text-[#374151] hover:border-[#111827]/[0.3]'
                           }`}
                         >
-                          <span>{formatSalonLabel(opt.name)}</span>
-                          <span className="tabular-nums text-[#6B7280]">
+                          <span className="min-w-0">{formatSalonLabel(opt.name)}</span>
+                          <span className="tabular-nums text-[#6B7280] shrink-0">
                             {opt.durationMinutes ? `+${opt.durationMinutes} min · ` : ''}
                             {opt.price > 0 ? `+${formatPrice(opt.price)}` : 'Inclus'}
                           </span>
@@ -2250,76 +2279,139 @@ export function SalonBookingClient({
                 );
               })}
             </div>
-            <button
-              type="button"
-              onClick={confirmOptionModalSelection}
-              className="w-full h-11 rounded-xl bg-[#111827] hover:bg-[#1F2937] text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
-            >
-              Valider la sélection
-            </button>
+            <div className="px-5 py-3.5 border-t border-[#111827]/[0.08] bg-white shrink-0">
+              <button
+                type="button"
+                onClick={confirmOptionModalSelection}
+                className="w-full h-11 rounded-xl bg-[#111827] hover:bg-[#1F2937] text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
+              >
+                Valider la sélection
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Mobile Infos & Hours Modal */}
+      {/* Viewport-Safe Infos & Hours Modal */}
       {showHoursModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Horaires d'ouverture"
+          className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => setShowHoursModal(false)}
         >
           <div
-            className="bg-white rounded-t-2xl sm:rounded-2xl max-w-sm w-full p-5 space-y-4 border border-[#111827]/[0.08]"
+            className="bg-white w-full max-w-[390px] sm:max-w-md rounded-2xl max-h-[82dvh] flex flex-col border border-[#111827]/[0.1] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between items-center pb-3 border-b border-[#111827]/[0.08]">
-              <span className="font-bold text-sm text-[#111827]">Informations & horaires</span>
+            <div className="px-5 py-4 flex justify-between items-start gap-3 border-b border-[#111827]/[0.08] shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-[#111827] truncate">
+                  Horaires & informations
+                </h3>
+                <div className="flex items-center gap-1.5 text-xs text-[#6B7280] mt-0.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      openStatus.isOpen ? 'bg-emerald-600' : 'bg-stone-400'
+                    }`}
+                  />
+                  <span className="truncate">{openStatus.detailLabel}</span>
+                </div>
+              </div>
               <button
                 type="button"
+                aria-label="Fermer"
                 onClick={() => setShowHoursModal(false)}
-                className="p-1 text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[#F6F5F2] text-[#4B5563] hover:text-[#111827] flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            {salonAddress && (
-              <div className="text-xs space-y-1.5 pb-3 border-b border-[#111827]/[0.06]">
-                <div className="font-medium text-[#111827]">{formatSalonAddress(salonAddress)}</div>
-                {mapsUrl && (
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#111827] underline underline-offset-4"
-                  >
-                    <span>Itinéraire Google Maps</span>
-                    <ExternalLink size={11} />
-                  </a>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2 text-xs">
-              {DAY_KEYS.map((day) => {
-                const conf = bookingData.weeklySchedule?.[day];
-                const open = conf?.isOpen && conf.ranges?.length > 0;
-                const isToday = getParisNow().dayKey === day;
-                return (
-                  <div
-                    key={day}
-                    className={`flex justify-between py-1 ${
-                      isToday ? 'font-bold text-[#111827]' : 'text-[#6B7280]'
-                    }`}
-                  >
-                    <span>{DAY_LABELS[day]}</span>
-                    <span className="tabular-nums">
-                      {open
-                        ? conf.ranges.map((r: TimeRange) => `${r.start} – ${r.end}`).join(' / ')
-                        : 'Fermé'}
-                    </span>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+              {(salonAddress || salonPhone) && (
+                <div className="p-3.5 rounded-xl bg-[#F6F5F2] space-y-2.5 text-xs">
+                  {salonAddress && (
+                    <div className="flex items-start gap-2 text-[#111827]">
+                      <MapPin size={14} strokeWidth={1.75} className="text-[#6B7280] shrink-0 mt-0.5" />
+                      <span className="font-medium leading-relaxed">
+                        {formatSalonAddress(salonAddress)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {mapsUrl && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#111827]/[0.1] font-semibold text-[#111827]"
+                      >
+                        <Navigation size={12} strokeWidth={1.75} />
+                        <span>Itinéraire</span>
+                      </a>
+                    )}
+                    {salonPhone && (
+                      <a
+                        href={`tel:${salonPhone}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#111827]/[0.1] font-semibold text-[#111827]"
+                      >
+                        <Phone size={12} strokeWidth={1.75} />
+                        <span>{salonPhone}</span>
+                      </a>
+                    )}
                   </div>
-                );
-              })}
+                </div>
+              )}
+
+              <div className="space-y-1 text-xs sm:text-[13px]">
+                {DAY_KEYS.map((day) => {
+                  const conf = bookingData.weeklySchedule?.[day];
+                  const open = Boolean(conf?.isOpen && conf.ranges?.length > 0);
+                  const isToday = getParisNow().dayKey === day;
+                  return (
+                    <div
+                      key={day}
+                      className={`flex items-start justify-between gap-3 px-3 py-2 rounded-xl ${
+                        isToday
+                          ? 'bg-[#F6F5F2] font-bold text-[#111827]'
+                          : 'text-[#4B5563]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <span>{DAY_LABELS[day]}</span>
+                        {isToday && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#111827] text-white">
+                            Auj.
+                          </span>
+                        )}
+                      </span>
+                      <div className="tabular-nums text-right flex flex-col items-end">
+                        {open ? (
+                          conf.ranges.map((r: TimeRange, idx: number) => (
+                            <span key={idx}>
+                              {r.start} – {r.end}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[#9CA3AF]">Fermé</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#111827]/[0.08] bg-white shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowHoursModal(false)}
+                className="w-full h-10 rounded-xl bg-[#111827] hover:bg-[#1F2937] text-white text-xs font-semibold transition cursor-pointer"
+              >
+                Fermer
+              </button>
             </div>
           </div>
         </div>
