@@ -137,9 +137,33 @@ function formatSalonLabel(raw: string): string {
   const letters = trimmed.replace(/[^a-zA-ZÀ-ÿ]/g, '');
   if (letters.length >= 4 && letters === letters.toUpperCase()) {
     const lower = trimmed.toLowerCase();
-    return lower.replace(/(^|[+\-/•]\s*)([a-zà-ÿ])/g, (_, prefix: string, ch: string) => {
-      return `${prefix}${ch.toUpperCase()}`;
-    });
+    const cased = lower
+      .replace(/^([^a-zà-ÿ]*)([a-zà-ÿ])/, (_, pre: string, ch: string) => `${pre}${ch.toUpperCase()}`)
+      .replace(/([+\-/•(,]\s*)([a-zà-ÿ])/g, (_, pre: string, ch: string) => `${pre}${ch.toUpperCase()}`);
+    return cased.replace(/\b(uv|vip|spa|led|lpg|ems|ipl)\b/gi, (m) => m.toUpperCase());
+  }
+  return trimmed;
+}
+
+const LOWERCASE_ADDR_WORDS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'au', 'aux', 'sur', 'sous', 'en']);
+
+function formatSalonAddress(raw: string): string {
+  const trimmed = (raw || '').trim().replace(/\s+/g, ' ');
+  if (!trimmed) return '';
+  const letters = trimmed.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  if (letters.length >= 4 && letters === letters.toUpperCase()) {
+    return trimmed
+      .toLowerCase()
+      .split(' ')
+      .map((word, idx) => {
+        if (/^\d/.test(word)) return word;
+        if (idx > 0 && LOWERCASE_ADDR_WORDS.has(word)) return word;
+        if (word.startsWith("l'") || word.startsWith("d'")) {
+          return word.slice(0, 2) + (word[2] ? word[2].toUpperCase() : '') + word.slice(3);
+        }
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
+      .join(' ');
   }
   return trimmed;
 }
@@ -986,7 +1010,7 @@ export function SalonBookingClient({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-[13px] text-[#4B5563]">
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin size={13} strokeWidth={1.75} className="text-[#6B7280] shrink-0" />
-                      <span>{formatSalonLabel(salonAddress)}</span>
+                      <span>{formatSalonAddress(salonAddress)}</span>
                     </span>
                     {mapsUrl && (
                       <a
@@ -1191,7 +1215,7 @@ export function SalonBookingClient({
                     <div className="flex justify-between gap-4 pt-2 border-t border-[#111827]/[0.08]">
                       <span className="text-[#6B7280]">Adresse</span>
                       <span className="font-medium text-[#111827] text-right">
-                        {formatSalonLabel(salonAddress)}
+                        {formatSalonAddress(salonAddress)}
                       </span>
                     </div>
                   )}
@@ -2071,7 +2095,7 @@ export function SalonBookingClient({
                 {salonAddress && (
                   <div className="space-y-1.5 text-xs">
                     <div className="font-medium text-[#111827] leading-relaxed">
-                      {formatSalonLabel(salonAddress)}
+                      {formatSalonAddress(salonAddress)}
                     </div>
                     {mapsUrl && (
                       <a
@@ -2260,7 +2284,7 @@ export function SalonBookingClient({
 
             {salonAddress && (
               <div className="text-xs space-y-1.5 pb-3 border-b border-[#111827]/[0.06]">
-                <div className="font-medium text-[#111827]">{formatSalonLabel(salonAddress)}</div>
+                <div className="font-medium text-[#111827]">{formatSalonAddress(salonAddress)}</div>
                 {mapsUrl && (
                   <a
                     href={mapsUrl}
