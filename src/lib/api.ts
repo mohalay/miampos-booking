@@ -12,6 +12,20 @@ export function getApiBaseUrl(): string {
   return apiUrl.replace(/\/api\/?$/, '').replace(/\/$/, '');
 }
 
+export function getSalonBasePath(slug: string): string {
+  if (typeof window !== 'undefined' && slug) {
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host.startsWith(`${slug.toLowerCase()}.`) &&
+      !host.endsWith('.vercel.app') &&
+      !host.includes('localhost')
+    ) {
+      return '';
+    }
+  }
+  return slug ? `/${slug}` : '';
+}
+
 export function isExplicitDemoSlug(slug: string): boolean {
   const s = (slug || '').trim().toLowerCase();
   return s === 'atelier-coiffure' || s === 'demo';

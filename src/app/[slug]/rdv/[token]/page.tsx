@@ -14,7 +14,7 @@ import {
   AlertCircle,
   Scissors,
 } from 'lucide-react';
-import { getApiBaseUrl } from '@/lib/api';
+import { getApiBaseUrl, getSalonBasePath } from '@/lib/api';
 import { downloadBeautyAppointmentIcs } from '@/lib/beautyIcs';
 
 function formatFrenchDate(dateStr: string): string {
@@ -34,6 +34,7 @@ export default function BookingAppointmentTrackPage() {
   const params = useParams<{ slug: string; token: string }>();
   const slug = params?.slug || '';
   const token = params?.token || '';
+  const salonHomeHref = getSalonBasePath(slug) || '/';
 
   const [data, setData] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,7 +121,7 @@ export default function BookingAppointmentTrackPage() {
           <h1 className="font-black text-lg">Rendez-vous introuvable</h1>
           <p className="text-xs text-gray-500 mt-1">{errorMsg}</p>
           <Link
-            href={`/${slug}`}
+            href={salonHomeHref}
             className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-full bg-gray-900 text-white text-xs font-bold"
           >
             <ArrowLeft size={14} />
@@ -139,7 +140,7 @@ export default function BookingAppointmentTrackPage() {
     <div className="min-h-screen bg-[#FAF9F8] py-8 px-4">
       <div className="max-w-lg mx-auto space-y-5">
         <Link
-          href={`/${slug}`}
+          href={salonHomeHref}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft size={14} />

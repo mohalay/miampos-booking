@@ -26,6 +26,7 @@ import {
 import {
   fetchSalonBookingPayload,
   getApiBaseUrl,
+  getSalonBasePath,
 } from '@/lib/api';
 import { downloadBeautyAppointmentIcs } from '@/lib/beautyIcs';
 
@@ -600,6 +601,13 @@ export function SalonBookingClient({
   }
 
   const s = bookingData.settings || {};
+  const legal = s.legal_info || {};
+  const salonAddress =
+    s.storeAddress ||
+    [legal.address, [legal.zipCode, legal.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') ||
+    '';
+  const salonPhone = s.storePhone || legal.phone || '';
+  const salonBasePath = getSalonBasePath(slug);
   const themeColor = s.themeColor || '#111827';
   const bannerUrl = s.clickCollectBanner || s.banner || '';
   const openStatus = evaluateOpenStatus(bookingData.weeklySchedule);
@@ -629,10 +637,10 @@ export function SalonBookingClient({
             )}
             <div className="min-w-0">
               <div className="font-black text-sm sm:text-base truncate">{s.name}</div>
-              {s.storeAddress && (
+              {salonAddress && (
                 <div className="text-[11px] text-gray-500 flex items-center gap-1 truncate">
                   <MapPin size={11} className="shrink-0" />
-                  <span className="truncate">{s.storeAddress}</span>
+                  <span className="truncate">{salonAddress}</span>
                 </div>
               )}
             </div>
@@ -652,14 +660,14 @@ export function SalonBookingClient({
               <span>{openStatus.label}</span>
               <ChevronDown size={12} className="text-gray-500" />
             </button>
-            {s.storePhone && (
+            {salonPhone && (
               <a
-                href={`tel:${s.storePhone}`}
+                href={`tel:${salonPhone}`}
                 style={{ backgroundColor: themeColor }}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-white text-xs font-bold"
               >
                 <Phone size={12} />
-                <span>{s.storePhone}</span>
+                <span>{salonPhone}</span>
               </a>
             )}
           </div>
@@ -699,7 +707,7 @@ export function SalonBookingClient({
               </div>
             </div>
             <Link
-              href={`/${slug}/rdv/${savedAppointments[0].cancelToken}`}
+              href={`${salonBasePath}/rdv/${savedAppointments[0].cancelToken}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold"
             >
               <span>Gérer / Annuler</span>
@@ -1377,8 +1385,8 @@ export function SalonBookingClient({
                       downloadBeautyAppointmentIcs({
                         bookingNumber: confirmedAppt.bookingNumber,
                         salonName: s.name || slug,
-                        salonAddress: s.storeAddress || '',
-                        salonPhone: s.storePhone || '',
+                        salonAddress,
+                        salonPhone,
                         date: confirmedAppt.date,
                         startTime: confirmedAppt.startTime,
                         totalDurationMinutes: confirmedAppt.totalDurationMinutes,
@@ -1387,7 +1395,7 @@ export function SalonBookingClient({
                         totalPrice: confirmedAppt.totalPrice,
                         cancelUrl:
                           confirmedAppt.cancelToken && typeof window !== 'undefined'
-                            ? `${window.location.origin}/${slug}/rdv/${confirmedAppt.cancelToken}`
+                            ? `${window.location.origin}${salonBasePath}/rdv/${confirmedAppt.cancelToken}`
                             : undefined,
                       })
                     }
@@ -1405,7 +1413,7 @@ export function SalonBookingClient({
                         onClick={() => {
                           if (typeof window === 'undefined') return;
                           navigator.clipboard.writeText(
-                            `${window.location.origin}/${slug}/rdv/${confirmedAppt.cancelToken}`
+                            `${window.location.origin}${salonBasePath}/rdv/${confirmedAppt.cancelToken}`
                           );
                           setCopiedLink(true);
                           setTimeout(() => setCopiedLink(false), 2500);
@@ -1416,7 +1424,7 @@ export function SalonBookingClient({
                         <span>{copiedLink ? 'Lien copié !' : 'Copier mon lien'}</span>
                       </button>
                       <Link
-                        href={`/${slug}/rdv/${confirmedAppt.cancelToken}`}
+                        href={`${salonBasePath}/rdv/${confirmedAppt.cancelToken}`}
                         className="py-2.5 rounded-xl border border-gray-200 text-xs font-bold flex items-center justify-center gap-1.5"
                       >
                         <span>Suivi / Annulation</span>
